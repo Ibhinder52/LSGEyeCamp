@@ -137,6 +137,23 @@ app.MapGet("/api/eyecamp/today", async (IEyeCampRepository repo) =>
     }
 });
 
+app.MapGet("/api/eyecamp/export/today", async (IEyeCampRepository repo) =>
+{
+    try
+    {
+        var entries = await repo.GetTodayFullEntriesAsync();
+        var bytes = EyeCampExcelExporter.Build(entries, DateTime.Now);
+        return Results.File(
+            bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"EyeCamp_Screening_{DateTime.Now:yyyy-MM-dd}.xlsx");
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new ApiResponse<object> { Success = false, Message = ex.Message }, statusCode: 500);
+    }
+});
+
 app.MapGet("/api/eyecamp/stats", async (IEyeCampRepository repo) =>
 {
     try

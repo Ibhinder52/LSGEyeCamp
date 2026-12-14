@@ -9,6 +9,7 @@ public interface IEyeCampRepository
     Task<long> InsertAsync(EyeCampCreateRequest request);
     Task<List<EyeCampEntry>> GetRecentEntriesAsync(int count = 15);
     Task<List<TodayScreeningRow>> GetTodayEntriesAsync();
+    Task<List<EyeCampEntry>> GetTodayFullEntriesAsync();
     Task<(int TotalToday, int FirstTimeCount, int GlassesCount, int CataractsCount, int GlaucomaHigh, int GlaucomaLow, int GlaucomaNormal)> GetTodayStatsAsync();
 }
 
@@ -181,7 +182,11 @@ public class EyeCampRepository : IEyeCampRepository
         return insertedId;
     }
 
-    public async Task<List<EyeCampEntry>> GetRecentEntriesAsync(int count = 15)
+    public Task<List<EyeCampEntry>> GetRecentEntriesAsync(int count = 15) => QueryEntriesAsync(count, todayOnly: false);
+
+    public Task<List<EyeCampEntry>> GetTodayFullEntriesAsync() => QueryEntriesAsync(int.MaxValue, todayOnly: true);
+
+    private async Task<List<EyeCampEntry>> QueryEntriesAsync(int count, bool todayOnly)
     {
         const string sql = @"
             SELECT TOP (@Count)
@@ -219,6 +224,7 @@ public class EyeCampRepository : IEyeCampRepository
                 [UpdatedBy],
                 [IsActive]
             FROM [LSGUnified].[dbo].[EyeCamp]
+            WHERE (@TodayOnly = 0 OR CAST([CreatedDate] AS DATE) = CAST(GETDATE() AS DATE))
             ORDER BY [Id] DESC;";
 
         var list = new List<EyeCampEntry>();
@@ -227,6 +233,7 @@ public class EyeCampRepository : IEyeCampRepository
 
         await using var command = new SqlCommand(sql, connection);
         command.Parameters.Add("@Count", SqlDbType.Int).Value = count;
+        command.Parameters.Add("@TodayOnly", SqlDbType.Bit).Value = todayOnly;
 
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())

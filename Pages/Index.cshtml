@@ -14,10 +14,15 @@
             <span>Eye Camp Screening Form</span>
         </h2>
     </div>
-    <button type="button" id="btnToggleSummary" class="btn-toggle-summary" aria-expanded="false" aria-controls="statsStrip">
-        <span id="toggleSummaryText">Show Summary</span>
-        <span id="toggleSummaryArrow">▾</span>
-    </button>
+    <div class="intro-actions">
+        <a href="/api/eyecamp/export/today" id="btnExportExcel" class="btn-toggle-summary btn-export" title="Download today's screenings as an Excel file">
+            <span>📥 Export Today's Report (Excel)</span>
+        </a>
+        <button type="button" id="btnToggleSummary" class="btn-toggle-summary" aria-expanded="false" aria-controls="statsStrip">
+            <span id="toggleSummaryText">Show Summary</span>
+            <span id="toggleSummaryArrow">▾</span>
+        </button>
+    </div>
 </div>
 
 <!-- Quick Statistics Bar -->

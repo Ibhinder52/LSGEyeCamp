@@ -1176,6 +1176,9 @@ body {
   transition: var(--transition);
 }
 .btn-toggle-summary:hover { background: var(--primary-light); }
+.intro-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-export { background: var(--primary); color: #fff; border-color: var(--primary); text-decoration: none; }
+.btn-export:hover { background: #005a2f; color: #fff; }
 .btn-toggle-summary[aria-expanded="true"] #toggleSummaryArrow { transform: rotate(180deg); }
 #toggleSummaryArrow { display: inline-block; transition: transform 0.2s ease; }
 
