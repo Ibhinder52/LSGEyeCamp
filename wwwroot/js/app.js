@@ -64,6 +64,93 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let isSubmitting = false;
 
+  // Today's list modal (opened from the Glaucoma summary card)
+  const glaucomaCard = document.getElementById('glaucomaCard');
+  const todayModal = document.getElementById('todayModal');
+  const todayRows = document.getElementById('todayRows');
+  const todayEmpty = document.getElementById('todayEmpty');
+  const todayCount = document.getElementById('todayCount');
+  let todayData = [];
+  let todayFilter = 'All';
+
+  // Overall category per person: worst eye wins (High > Low > Normal > None)
+  function rowCategory(r) {
+    const s = [r.rightEyeGlaucomaStatus, r.leftEyeGlaucomaStatus];
+    if (s.some(x => x && x.startsWith('High'))) return 'High';
+    if (s.includes('Low')) return 'Low';
+    if (s.includes('Normal')) return 'Normal';
+    return 'None';
+  }
+
+  function iopCell(iop, status) {
+    if (iop === null || iop === undefined) return '<span class="glc-status glc-none">—</span>';
+    const css = status === 'Low' ? 'glc-low' : status === 'Normal' ? 'glc-normal' : 'glc-high';
+    return `<div class="today-iop"><span class="today-iop-val">${iop} mmHg</span><span class="glc-status ${css}">${escapeHtml(status || '')}</span></div>`;
+  }
+
+  function renderTodayRows() {
+    const rows = todayFilter === 'All' ? todayData : todayData.filter(r => rowCategory(r) === todayFilter);
+    todayCount.textContent = rows.length;
+    todayRows.innerHTML = rows.map((r, i) => {
+      const t = new Date(r.createdDate);
+      const time = t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return `<tr>
+        <td>${i + 1}</td>
+        <td><strong>${escapeHtml(r.itsNo)}</strong></td>
+        <td>${r.age} / ${escapeHtml(r.gender)}</td>
+        <td>${iopCell(r.rightEyeIop, r.rightEyeGlaucomaStatus)}</td>
+        <td>${iopCell(r.leftEyeIop, r.leftEyeGlaucomaStatus)}</td>
+        <td>${time}</td>
+      </tr>`;
+    }).join('');
+    todayEmpty.style.display = rows.length ? 'none' : 'block';
+    document.querySelectorAll('.today-filter').forEach(b =>
+      b.classList.toggle('active', b.dataset.filter === todayFilter));
+  }
+
+  async function openTodayModal(filter) {
+    todayFilter = filter || 'All';
+    todayRows.innerHTML = '';
+    todayEmpty.style.display = 'none';
+    todayModal.classList.add('show');
+    todayModal.setAttribute('aria-hidden', 'false');
+    try {
+      const res = await fetch('/api/eyecamp/today');
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message || 'Request failed');
+      todayData = json.data || [];
+      renderTodayRows();
+    } catch (err) {
+      todayEmpty.textContent = `Could not load today's list: ${err.message}`;
+      todayEmpty.style.display = 'block';
+    }
+  }
+
+  function closeTodayModal() {
+    todayModal.classList.remove('show');
+    todayModal.setAttribute('aria-hidden', 'true');
+  }
+
+  if (glaucomaCard && todayModal) {
+    glaucomaCard.addEventListener('click', (e) => {
+      const chip = e.target.closest('.glc-chip');
+      openTodayModal(chip ? chip.dataset.filter : 'All');
+    });
+    glaucomaCard.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openTodayModal('All');
+      }
+    });
+    document.getElementById('btnCloseToday').addEventListener('click', closeTodayModal);
+    todayModal.addEventListener('click', (e) => { if (e.target === todayModal) closeTodayModal(); });
+    document.querySelectorAll('.today-filter').forEach(b =>
+      b.addEventListener('click', () => { todayFilter = b.dataset.filter; renderTodayRows(); }));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && todayModal.classList.contains('show')) closeTodayModal();
+    });
+  }
+
   // Low: < 10, Normal: 10-24, High risk: > 24
   function getGlaucomaStatus(raw) {
     const text = (raw ?? '').toString().trim();
@@ -465,11 +552,11 @@ document.addEventListener('DOMContentLoaded', () => {
           statFirstTime.textContent = json.data.firstTimeCount;
           statGlasses.textContent = json.data.glassesCount;
           const statGlaucomaHigh = document.getElementById('statGlaucomaHigh');
-          const statGlaucomaBreakdown = document.getElementById('statGlaucomaBreakdown');
+          const statGlaucomaLow = document.getElementById('statGlaucomaLow');
+          const statGlaucomaNormal = document.getElementById('statGlaucomaNormal');
           if (statGlaucomaHigh) statGlaucomaHigh.textContent = json.data.glaucomaHighCount ?? 0;
-          if (statGlaucomaBreakdown) {
-            statGlaucomaBreakdown.textContent = `Low ${json.data.glaucomaLowCount ?? 0} · Normal ${json.data.glaucomaNormalCount ?? 0}`;
-          }
+          if (statGlaucomaLow) statGlaucomaLow.textContent = json.data.glaucomaLowCount ?? 0;
+          if (statGlaucomaNormal) statGlaucomaNormal.textContent = json.data.glaucomaNormalCount ?? 0;
           if (statCataractsDetected) {
             statCataractsDetected.textContent = json.data.cataractsCount ?? 0;
           }

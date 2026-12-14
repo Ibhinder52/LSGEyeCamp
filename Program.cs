@@ -120,6 +120,23 @@ app.MapGet("/api/eyecamp/recent", async (IEyeCampRepository repo) =>
     }
 });
 
+app.MapGet("/api/eyecamp/today", async (IEyeCampRepository repo) =>
+{
+    try
+    {
+        var rows = await repo.GetTodayEntriesAsync();
+        return Results.Ok(new ApiResponse<List<TodayScreeningRow>> { Success = true, Data = rows });
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new ApiResponse<List<TodayScreeningRow>>
+        {
+            Success = false,
+            Message = ex.Message
+        }, statusCode: 500);
+    }
+});
+
 app.MapGet("/api/eyecamp/stats", async (IEyeCampRepository repo) =>
 {
     try

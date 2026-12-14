@@ -192,6 +192,19 @@ public static class GlaucomaClassifier
     }
 }
 
+public class TodayScreeningRow
+{
+    public long Id { get; set; }
+    public string ITSNo { get; set; } = string.Empty;
+    public string Gender { get; set; } = string.Empty;
+    public int Age { get; set; }
+    public decimal? RightEyeIop { get; set; }
+    public decimal? LeftEyeIop { get; set; }
+    public string? RightEyeGlaucomaStatus { get; set; }
+    public string? LeftEyeGlaucomaStatus { get; set; }
+    public DateTime CreatedDate { get; set; }
+}
+
 public class ApiResponse<T>
 {
     public bool Success { get; set; }

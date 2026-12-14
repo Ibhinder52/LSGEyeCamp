@@ -46,12 +46,18 @@
             <div class="stat-lbl">Cataract Detected</div>
         </div>
     </div>
-    <div class="stat-box">
+    <div class="stat-box glc-card" id="glaucomaCard" role="button" tabindex="0" title="Click to view today's list">
         <div class="stat-icon">🩺</div>
-        <div class="stat-data">
-            <div class="stat-val" id="statGlaucomaHigh">0</div>
-            <div class="stat-lbl">Glaucoma High Risk</div>
-            <div class="stat-lbl" id="statGlaucomaBreakdown" style="text-transform:none; font-size:0.72rem;">Low 0 · Normal 0</div>
+        <div class="stat-data glc-card-data">
+            <div class="glc-card-head">
+                <span class="glc-card-title">Glaucoma</span>
+                <span class="glc-card-open">View list ›</span>
+            </div>
+            <div class="glc-chips">
+                <span class="glc-chip glc-chip-low" data-filter="Low"><span class="glc-chip-lbl">Lower</span><strong id="statGlaucomaLow">0</strong></span>
+                <span class="glc-chip glc-chip-normal" data-filter="Normal"><span class="glc-chip-lbl">Normal</span><strong id="statGlaucomaNormal">0</strong></span>
+                <span class="glc-chip glc-chip-high" data-filter="High"><span class="glc-chip-lbl">Higher</span><strong id="statGlaucomaHigh">0</strong></span>
+            </div>
         </div>
     </div>
 </div>
@@ -509,6 +515,42 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Today's Screenings List Modal -->
+<div id="todayModal" class="rx-modal-overlay" aria-hidden="true">
+    <div class="rx-modal-dialog today-dialog">
+        <div class="rx-modal-toolbar">
+            <div class="rx-toolbar-title">
+                <span>📋 Today's Screenings</span>
+                <span id="todayCount" class="today-count">0</span>
+            </div>
+            <button type="button" id="btnCloseToday" class="btn-rx-close" title="Close">✕</button>
+        </div>
+        <div class="today-filters">
+            <button type="button" class="today-filter active" data-filter="All">All</button>
+            <button type="button" class="today-filter" data-filter="Low">Lower</button>
+            <button type="button" class="today-filter" data-filter="Normal">Normal</button>
+            <button type="button" class="today-filter" data-filter="High">Higher</button>
+            <button type="button" class="today-filter" data-filter="None">No IOP</button>
+        </div>
+        <div class="today-body">
+            <table class="today-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>ITS No</th>
+                        <th>Age / Sex</th>
+                        <th>Right IOP</th>
+                        <th>Left IOP</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="todayRows"></tbody>
+            </table>
+            <div id="todayEmpty" class="today-empty" style="display:none;">No screenings found.</div>
         </div>
     </div>
 </div>

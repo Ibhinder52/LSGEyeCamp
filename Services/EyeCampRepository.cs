@@ -8,6 +8,7 @@ public interface IEyeCampRepository
 {
     Task<long> InsertAsync(EyeCampCreateRequest request);
     Task<List<EyeCampEntry>> GetRecentEntriesAsync(int count = 15);
+    Task<List<TodayScreeningRow>> GetTodayEntriesAsync();
     Task<(int TotalToday, int FirstTimeCount, int GlassesCount, int CataractsCount, int GlaucomaHigh, int GlaucomaLow, int GlaucomaNormal)> GetTodayStatsAsync();
 }
 
@@ -268,6 +269,38 @@ public class EyeCampRepository : IEyeCampRepository
             });
         }
 
+        return list;
+    }
+
+    public async Task<List<TodayScreeningRow>> GetTodayEntriesAsync()
+    {
+        const string sql = @"
+            SELECT [Id], [ITSNo], [Gender], [Age], [RightEyeIop], [LeftEyeIop],
+                   [RightEyeGlaucomaStatus], [LeftEyeGlaucomaStatus], [CreatedDate]
+            FROM [LSGUnified].[dbo].[EyeCamp]
+            WHERE CAST([CreatedDate] AS DATE) = CAST(GETDATE() AS DATE)
+            ORDER BY [Id] DESC;";
+
+        var list = new List<TodayScreeningRow>();
+        await using var connection = new SqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(new TodayScreeningRow
+            {
+                Id = reader.GetInt64(0),
+                ITSNo = reader.GetString(1),
+                Gender = reader.GetString(2),
+                Age = reader.GetInt32(3),
+                RightEyeIop = reader.IsDBNull(4) ? null : reader.GetDecimal(4),
+                LeftEyeIop = reader.IsDBNull(5) ? null : reader.GetDecimal(5),
+                RightEyeGlaucomaStatus = reader.IsDBNull(6) ? null : reader.GetString(6),
+                LeftEyeGlaucomaStatus = reader.IsDBNull(7) ? null : reader.GetString(7),
+                CreatedDate = reader.GetDateTime(8)
+            });
+        }
         return list;
     }
 

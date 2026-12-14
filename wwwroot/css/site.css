@@ -1159,6 +1159,55 @@ body {
 /* ==========================================================
    Embedded Spectacle Prescription Table in Form Panel
    ========================================================== */
+/* Glaucoma summary card */
+.glc-card { cursor: pointer; user-select: none; grid-column: span 2; min-width: 0; }
+@media (max-width: 560px) { .glc-card { grid-column: auto; } }
+.glc-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.glc-card-data { flex: 1; min-width: 0; }
+.glc-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.glc-card-title { font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+.glc-card-open { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.glc-card:hover .glc-card-open { color: var(--primary); }
+.glc-chips { display: flex; gap: 8px; }
+.glc-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border-radius: 10px;
+  line-height: 1.15;
+}
+.glc-chip strong { font-size: 1.25rem; font-weight: 800; }
+.glc-chip-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.glc-chip-low    { background: #fff4d6; color: #8a5a00; }
+.glc-chip-normal { background: #dff5e7; color: #006a38; }
+.glc-chip-high   { background: #fde2e2; color: #b42318; }
+
+/* Today's list modal */
+.today-dialog { max-width: 760px; }
+.today-count { background: var(--primary); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 0.8rem; margin-left: 8px; }
+.today-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.today-filter {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.today-filter.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.today-body { overflow: auto; padding: 0 24px 20px; }
+.today-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.today-table th { position: sticky; top: 0; background: #fff; text-align: left; padding: 12px 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); border-bottom: 2px solid var(--border); }
+.today-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.today-iop { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.today-iop-val { font-weight: 700; }
+.today-empty { text-align: center; padding: 40px 0; color: var(--text-muted); font-weight: 600; }
+
 /* Glaucoma (IOP) status badges */
 .glc-status {
   display: inline-block;
