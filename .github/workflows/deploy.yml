@@ -1,0 +1,32 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+    - main
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+#    - name: Deploy to Remote Server
+ #     uses: appleboy/ssh-action@v0.1.8
+  #    with:
+   #     host: ec2-13-202-232-102.ap-south-1.compute.amazonaws.com
+    #    username: ubuntu
+      #  key: ${{ secrets.EC2_PEM }}   # store the content of BCTQA.pem as a GitHub Secret
+     #   script: |
+     - name: Deploy to Remote Server
+       uses: appleboy/ssh-action@v0.1.8
+       with:
+         host: ec2-65-1-203-54.ap-south-1.compute.amazonaws.com
+         username: ubuntu
+         key: ${{ secrets.EC2_PEM }}   # content of BCTQA.pem stored as a GitHub Secret
+         script: |
+           set -e
+           cd /home/ubuntu/LSGEyeCamp
+           git pull
+           docker build -t lsgeyecamp:latest .
+           docker rm -f lsgeyecamp || true
+           docker run -d --name lsgeyecamp -p 8060:8080 -e DOTNET_ENVIRONMENT=Development lsgeyecamp:latest
