@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Contains the database password - keep out of source control
+appsettings.json
+appsettings.*.json
+!appsettings.example.json

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Umoor Sehat Eye Camp</title>
+    <meta name="description" content="Umoor Sehat Manual Health Screening Entry - Eye Camp Screening System" />
+    <link rel="icon" type="image/png" href="~/images/umoor_sehat_logo.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand-section">
+                <div class="logo-badge">
+                    <img src="~/images/umoor_sehat_logo.png" alt="Umoor Sehat Logo" />
+                </div>
+                <div class="brand-text">
+                    <h1>Umoor Sehat</h1>
+                    <p>Manual Health Screening Entry</p>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge-tag">
+                    <span class="pulse-dot"></span>
+                    <span>Eye Camp Screening</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-wrapper">
+        @RenderBody()
+    </div>
+
+    <footer class="app-footer">
+        <p>&copy; @DateTime.Now.Year Umoor Sehat &bull; Eye Camp Health Screening Portal</p>
+    </footer>
+
+    <div id="toastNotification" class="toast-notification" role="alert" aria-live="assertive">
+        <span class="toast-icon">✓</span>
+        <span id="toastText">Screening record saved successfully!</span>
+    </div>
+
+    <script src="~/js/app.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
