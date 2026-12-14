@@ -12,12 +12,16 @@
                 <circle cx="12" cy="12" r="3"></circle>
             </svg>
             <span>Eye Camp Screening Form</span>
-        </h2>        
+        </h2>
     </div>
+    <button type="button" id="btnToggleSummary" class="btn-toggle-summary" aria-expanded="false" aria-controls="statsStrip">
+        <span id="toggleSummaryText">Show Summary</span>
+        <span id="toggleSummaryArrow">▾</span>
+    </button>
 </div>
 
 <!-- Quick Statistics Bar -->
-<div class="stats-strip">
+<div class="stats-strip" id="statsStrip" hidden>
     <div class="stat-box">
         <div class="stat-icon">📋</div>
         <div class="stat-data">

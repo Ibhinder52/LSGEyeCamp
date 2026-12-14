@@ -64,6 +64,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let isSubmitting = false;
 
+  // Summary strip: hidden by default, shown on click
+  const btnToggleSummary = document.getElementById('btnToggleSummary');
+  const statsStrip = document.getElementById('statsStrip');
+  if (btnToggleSummary && statsStrip) {
+    btnToggleSummary.addEventListener('click', () => {
+      const show = statsStrip.hasAttribute('hidden');
+      statsStrip.toggleAttribute('hidden', !show);
+      btnToggleSummary.setAttribute('aria-expanded', String(show));
+      document.getElementById('toggleSummaryText').textContent = show ? 'Hide Summary' : 'Show Summary';
+      if (show) loadTodayStats();
+    });
+  }
+
   // Today's list modal (opened from the Glaucoma summary card)
   const glaucomaCard = document.getElementById('glaucomaCard');
   const todayModal = document.getElementById('todayModal');

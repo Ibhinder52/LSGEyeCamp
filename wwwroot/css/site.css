@@ -1159,6 +1159,26 @@ body {
 /* ==========================================================
    Embedded Spectacle Prescription Table in Form Panel
    ========================================================== */
+/* Summary show/hide toggle */
+.stats-strip[hidden] { display: none; }
+.btn-toggle-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.btn-toggle-summary:hover { background: var(--primary-light); }
+.btn-toggle-summary[aria-expanded="true"] #toggleSummaryArrow { transform: rotate(180deg); }
+#toggleSummaryArrow { display: inline-block; transition: transform 0.2s ease; }
+
 /* Glaucoma summary card */
 .glc-card { cursor: pointer; user-select: none; grid-column: span 2; min-width: 0; }
 @media (max-width: 560px) { .glc-card { grid-column: auto; } }
