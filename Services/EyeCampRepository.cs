@@ -8,9 +8,8 @@ public interface IEyeCampRepository
 {
     Task<long> InsertAsync(EyeCampCreateRequest request);
     Task<List<EyeCampEntry>> GetRecentEntriesAsync(int count = 15);
-    Task<List<TodayScreeningRow>> GetTodayEntriesAsync();
     Task<List<EyeCampEntry>> GetTodayFullEntriesAsync();
-    Task<(int TotalToday, int FirstTimeCount, int GlassesCount, int CataractsCount, int GlaucomaHigh, int GlaucomaLow, int GlaucomaNormal)> GetTodayStatsAsync();
+    Task<(int TotalToday, int FirstTimeCount, int GlassesCount, int CataractsCount)> GetTodayStatsAsync();
 }
 
 public class EyeCampRepository : IEyeCampRepository
@@ -52,10 +51,6 @@ public class EyeCampRepository : IEyeCampRepository
                 [LeftEyeAxis],
                 [LeftEyeAdd],
                 [LeftEyeVa],
-                [LeftEyeIop],
-                [RightEyeIop],
-                [LeftEyeGlaucomaStatus],
-                [RightEyeGlaucomaStatus],
                 [Remarks],
                 [CreatedDate],
                 [CreatedBy],
@@ -86,10 +81,6 @@ public class EyeCampRepository : IEyeCampRepository
                 @LeftEyeAxis,
                 @LeftEyeAdd,
                 @LeftEyeVa,
-                @LeftEyeIop,
-                @RightEyeIop,
-                @LeftEyeGlaucomaStatus,
-                @RightEyeGlaucomaStatus,
                 @Remarks,
                 @CreatedDate,
                 @CreatedBy,
@@ -144,19 +135,6 @@ public class EyeCampRepository : IEyeCampRepository
         command.Parameters.Add("@LeftEyeVa", SqlDbType.NVarChar, 50).Value = 
             string.IsNullOrWhiteSpace(request.LeftEyeVa) ? DBNull.Value : request.LeftEyeVa.Trim();
         
-        // Glaucoma screening: IOP values and server-computed status
-        var leftStatus = GlaucomaClassifier.GetStatus(request.LeftEyeIop);
-        var rightStatus = GlaucomaClassifier.GetStatus(request.RightEyeIop);
-
-        var pLeftIop = command.Parameters.Add("@LeftEyeIop", SqlDbType.Decimal);
-        pLeftIop.Precision = 5; pLeftIop.Scale = 1;
-        pLeftIop.Value = request.LeftEyeIop.HasValue ? Math.Round(request.LeftEyeIop.Value, 1) : DBNull.Value;
-        var pRightIop = command.Parameters.Add("@RightEyeIop", SqlDbType.Decimal);
-        pRightIop.Precision = 5; pRightIop.Scale = 1;
-        pRightIop.Value = request.RightEyeIop.HasValue ? Math.Round(request.RightEyeIop.Value, 1) : DBNull.Value;
-        command.Parameters.Add("@LeftEyeGlaucomaStatus", SqlDbType.NVarChar, 50).Value = (object?)leftStatus ?? DBNull.Value;
-        command.Parameters.Add("@RightEyeGlaucomaStatus", SqlDbType.NVarChar, 50).Value = (object?)rightStatus ?? DBNull.Value;
-
         // If not first time or remarks is empty, set DBNull
         if (request.FirstTimeDetection && !string.IsNullOrWhiteSpace(request.Remarks))
         {
@@ -213,10 +191,6 @@ public class EyeCampRepository : IEyeCampRepository
                 [LeftEyeAxis],
                 [LeftEyeAdd],
                 [LeftEyeVa],
-                [LeftEyeIop],
-                [RightEyeIop],
-                [LeftEyeGlaucomaStatus],
-                [RightEyeGlaucomaStatus],
                 [Remarks],
                 [CreatedDate],
                 [CreatedBy],
@@ -225,6 +199,7 @@ public class EyeCampRepository : IEyeCampRepository
                 [IsActive]
             FROM [LSGUnified].[dbo].[EyeCamp]
             WHERE (@TodayOnly = 0 OR CAST([CreatedDate] AS DATE) = CAST(GETDATE() AS DATE))
+              AND ([CreatedBy] IS NULL OR [CreatedBy] <> -1)
             ORDER BY [Id] DESC;";
 
         var list = new List<EyeCampEntry>();
@@ -263,10 +238,6 @@ public class EyeCampRepository : IEyeCampRepository
                 LeftEyeAxis = reader.IsDBNull(reader.GetOrdinal("LeftEyeAxis")) ? null : reader.GetString(reader.GetOrdinal("LeftEyeAxis")),
                 LeftEyeAdd = reader.IsDBNull(reader.GetOrdinal("LeftEyeAdd")) ? null : reader.GetString(reader.GetOrdinal("LeftEyeAdd")),
                 LeftEyeVa = reader.IsDBNull(reader.GetOrdinal("LeftEyeVa")) ? null : reader.GetString(reader.GetOrdinal("LeftEyeVa")),
-                LeftEyeIop = reader.IsDBNull(reader.GetOrdinal("LeftEyeIop")) ? null : reader.GetDecimal(reader.GetOrdinal("LeftEyeIop")),
-                RightEyeIop = reader.IsDBNull(reader.GetOrdinal("RightEyeIop")) ? null : reader.GetDecimal(reader.GetOrdinal("RightEyeIop")),
-                LeftEyeGlaucomaStatus = reader.IsDBNull(reader.GetOrdinal("LeftEyeGlaucomaStatus")) ? null : reader.GetString(reader.GetOrdinal("LeftEyeGlaucomaStatus")),
-                RightEyeGlaucomaStatus = reader.IsDBNull(reader.GetOrdinal("RightEyeGlaucomaStatus")) ? null : reader.GetString(reader.GetOrdinal("RightEyeGlaucomaStatus")),
                 Remarks = reader.IsDBNull(reader.GetOrdinal("Remarks")) ? null : reader.GetString(reader.GetOrdinal("Remarks")),
                 CreatedDate = reader.GetDateTime(reader.GetOrdinal("CreatedDate")),
                 CreatedBy = reader.IsDBNull(reader.GetOrdinal("CreatedBy")) ? null : reader.GetInt64(reader.GetOrdinal("CreatedBy")),
@@ -279,53 +250,17 @@ public class EyeCampRepository : IEyeCampRepository
         return list;
     }
 
-    public async Task<List<TodayScreeningRow>> GetTodayEntriesAsync()
-    {
-        const string sql = @"
-            SELECT [Id], [ITSNo], [Gender], [Age], [RightEyeIop], [LeftEyeIop],
-                   [RightEyeGlaucomaStatus], [LeftEyeGlaucomaStatus], [CreatedDate]
-            FROM [LSGUnified].[dbo].[EyeCamp]
-            WHERE CAST([CreatedDate] AS DATE) = CAST(GETDATE() AS DATE)
-            ORDER BY [Id] DESC;";
-
-        var list = new List<TodayScreeningRow>();
-        await using var connection = new SqlConnection(_connectionString);
-        await connection.OpenAsync();
-        await using var command = new SqlCommand(sql, connection);
-        await using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
-        {
-            list.Add(new TodayScreeningRow
-            {
-                Id = reader.GetInt64(0),
-                ITSNo = reader.GetString(1),
-                Gender = reader.GetString(2),
-                Age = reader.GetInt32(3),
-                RightEyeIop = reader.IsDBNull(4) ? null : reader.GetDecimal(4),
-                LeftEyeIop = reader.IsDBNull(5) ? null : reader.GetDecimal(5),
-                RightEyeGlaucomaStatus = reader.IsDBNull(6) ? null : reader.GetString(6),
-                LeftEyeGlaucomaStatus = reader.IsDBNull(7) ? null : reader.GetString(7),
-                CreatedDate = reader.GetDateTime(8)
-            });
-        }
-        return list;
-    }
-
-    public async Task<(int TotalToday, int FirstTimeCount, int GlassesCount, int CataractsCount, int GlaucomaHigh, int GlaucomaLow, int GlaucomaNormal)> GetTodayStatsAsync()
+    public async Task<(int TotalToday, int FirstTimeCount, int GlassesCount, int CataractsCount)> GetTodayStatsAsync()
     {
         const string sql = @"
             SELECT 
                 COUNT(*) AS TotalCount,
                 SUM(CASE WHEN [FirstTimeDetection] = 1 THEN 1 ELSE 0 END) AS FirstTimeCount,
                 SUM(CASE WHEN [CurrentlyWearingGlasses] = 1 THEN 1 ELSE 0 END) AS GlassesCount,
-                SUM(CASE WHEN [CataractsDetected] = 1 THEN 1 ELSE 0 END) AS CataractsCount,
-                SUM(CASE WHEN [LeftEyeGlaucomaStatus] = 'High Risk of Glaucoma' OR [RightEyeGlaucomaStatus] = 'High Risk of Glaucoma' THEN 1 ELSE 0 END) AS GlaucomaHigh,
-                SUM(CASE WHEN ISNULL([LeftEyeGlaucomaStatus], '') <> 'High Risk of Glaucoma' AND ISNULL([RightEyeGlaucomaStatus], '') <> 'High Risk of Glaucoma'
-                          AND ([LeftEyeGlaucomaStatus] = 'Low' OR [RightEyeGlaucomaStatus] = 'Low') THEN 1 ELSE 0 END) AS GlaucomaLow,
-                SUM(CASE WHEN ISNULL([LeftEyeGlaucomaStatus], '') NOT IN ('High Risk of Glaucoma', 'Low') AND ISNULL([RightEyeGlaucomaStatus], '') NOT IN ('High Risk of Glaucoma', 'Low')
-                          AND ([LeftEyeGlaucomaStatus] = 'Normal' OR [RightEyeGlaucomaStatus] = 'Normal') THEN 1 ELSE 0 END) AS GlaucomaNormal
+                SUM(CASE WHEN [CataractsDetected] = 1 THEN 1 ELSE 0 END) AS CataractsCount
             FROM [LSGUnified].[dbo].[EyeCamp]
-            WHERE CAST([CreatedDate] AS DATE) = CAST(GETDATE() AS DATE);";
+            WHERE CAST([CreatedDate] AS DATE) = CAST(GETDATE() AS DATE)
+              AND ([CreatedBy] IS NULL OR [CreatedBy] <> -1);";
 
         await using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
@@ -338,12 +273,9 @@ public class EyeCampRepository : IEyeCampRepository
             int firstTime = reader.IsDBNull(1) ? 0 : reader.GetInt32(1);
             int glasses = reader.IsDBNull(2) ? 0 : reader.GetInt32(2);
             int cataracts = reader.IsDBNull(3) ? 0 : reader.GetInt32(3);
-            int high = reader.IsDBNull(4) ? 0 : reader.GetInt32(4);
-            int low = reader.IsDBNull(5) ? 0 : reader.GetInt32(5);
-            int normal = reader.IsDBNull(6) ? 0 : reader.GetInt32(6);
-            return (total, firstTime, glasses, cataracts, high, low, normal);
+            return (total, firstTime, glasses, cataracts);
         }
 
-        return (0, 0, 0, 0, 0, 0, 0);
+        return (0, 0, 0, 0);
     }
 }

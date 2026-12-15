@@ -18,8 +18,6 @@ public static class EyeCampExcelExporter
             "Color Blindness (L)", "Color Blindness (R)",
             "Rx R SPH", "Rx R CYL", "Rx R AXIS", "Rx R ADD", "Rx R VA",
             "Rx L SPH", "Rx L CYL", "Rx L AXIS", "Rx L ADD", "Rx L VA",
-            "Right Eye IOP (mmHg)", "Right Eye Glaucoma Status",
-            "Left Eye IOP (mmHg)", "Left Eye Glaucoma Status",
             "Remarks", "Screened At"
         };
 
@@ -65,18 +63,6 @@ public static class EyeCampExcelExporter
             ws.Cell(row, c++).SetValue(e.LeftEyeAxis ?? "");
             ws.Cell(row, c++).SetValue(e.LeftEyeAdd ?? "");
             ws.Cell(row, c++).SetValue(e.LeftEyeVa ?? "");
-
-            if (e.RightEyeIop.HasValue) ws.Cell(row, c).Value = e.RightEyeIop.Value;
-            c++;
-            var rs = ws.Cell(row, c++);
-            rs.Value = e.RightEyeGlaucomaStatus ?? "";
-            Colour(rs, e.RightEyeGlaucomaStatus);
-
-            if (e.LeftEyeIop.HasValue) ws.Cell(row, c).Value = e.LeftEyeIop.Value;
-            c++;
-            var ls = ws.Cell(row, c++);
-            ls.Value = e.LeftEyeGlaucomaStatus ?? "";
-            Colour(ls, e.LeftEyeGlaucomaStatus);
 
             ws.Cell(row, c++).Value = e.Remarks ?? "";
             ws.Cell(row, c++).Value = e.CreatedDate.ToString("dd-MMM-yyyy hh:mm tt");
@@ -143,9 +129,6 @@ public static class EyeCampExcelExporter
         row = Table(ws, row, "Cataract by Gender", Group(entries.Where(e => e.CataractsDetected), e => e.Gender), entries.Count(e => e.CataractsDetected));
         row = Table(ws, row, "Glasses by Age Group", AgeGroups(entries.Where(e => e.CurrentlyWearingGlasses)), entries.Count(e => e.CurrentlyWearingGlasses));
         row = Table(ws, row, "Cataract by Age Group", AgeGroups(entries.Where(e => e.CataractsDetected)), entries.Count(e => e.CataractsDetected));
-
-        // Glaucoma
-        row = GlaucomaTable(ws, row, entries);
 
         // Vision tests (Right / Left)
         row = EyeTable(ws, row, "Distance Vision", entries, e => e.DistanceVisionRight, e => e.DistanceVisionLeft);
@@ -254,83 +237,4 @@ public static class EyeCampExcelExporter
         return row + 1;
     }
 
-    private static int GlaucomaTable(IXLWorksheet ws, int row, IReadOnlyList<EyeCampEntry> entries)
-    {
-        string[] cats = { GlaucomaClassifier.Low, GlaucomaClassifier.Normal, GlaucomaClassifier.HighRisk };
-
-        ws.Cell(row, 1).Value = "Glaucoma Screening (IOP)";
-        ws.Cell(row, 2).Value = "Right Eye";
-        ws.Cell(row, 3).Value = "Left Eye";
-        var head = ws.Range(row, 1, row, 3);
-        head.Style.Font.SetBold().Font.SetFontColor(XLColor.White);
-        head.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#006a38"));
-        ws.Range(row, 2, row, 3).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
-        row++;
-
-        foreach (var cat in cats)
-        {
-            var label = cat == GlaucomaClassifier.Low ? "Lower (below 10)"
-                      : cat == GlaucomaClassifier.Normal ? "Normal (10 - 24)"
-                      : "Higher - High Risk (above 24)";
-            ws.Cell(row, 1).Value = label;
-            ws.Cell(row, 2).Value = entries.Count(e => e.RightEyeGlaucomaStatus == cat);
-            ws.Cell(row, 3).Value = entries.Count(e => e.LeftEyeGlaucomaStatus == cat);
-            Colour(ws.Cell(row, 1), cat);
-            ws.Range(row, 1, row, 3).Style.Border.SetBottomBorder(XLBorderStyleValues.Hair);
-            row++;
-        }
-        ws.Cell(row, 1).Value = "IOP not recorded";
-        ws.Cell(row, 2).Value = entries.Count(e => string.IsNullOrEmpty(e.RightEyeGlaucomaStatus));
-        ws.Cell(row, 3).Value = entries.Count(e => string.IsNullOrEmpty(e.LeftEyeGlaucomaStatus));
-        row++;
-
-        var rIop = entries.Where(e => e.RightEyeIop.HasValue).Select(e => e.RightEyeIop!.Value).ToList();
-        var lIop = entries.Where(e => e.LeftEyeIop.HasValue).Select(e => e.LeftEyeIop!.Value).ToList();
-        ws.Cell(row, 1).Value = "Average IOP (mmHg)";
-        if (rIop.Count > 0) { ws.Cell(row, 2).Value = Math.Round(rIop.Average(), 1); }
-        if (lIop.Count > 0) { ws.Cell(row, 3).Value = Math.Round(lIop.Average(), 1); }
-        row++;
-        ws.Cell(row, 1).Value = "Highest IOP (mmHg)";
-        if (rIop.Count > 0) ws.Cell(row, 2).Value = rIop.Max();
-        if (lIop.Count > 0) ws.Cell(row, 3).Value = lIop.Max();
-        row += 2;
-
-        // Per person (worst eye wins)
-        string Cat(EyeCampEntry e)
-        {
-            var s = new[] { e.RightEyeGlaucomaStatus, e.LeftEyeGlaucomaStatus };
-            if (s.Contains(GlaucomaClassifier.HighRisk)) return GlaucomaClassifier.HighRisk;
-            if (s.Contains(GlaucomaClassifier.Low)) return GlaucomaClassifier.Low;
-            if (s.Contains(GlaucomaClassifier.Normal)) return GlaucomaClassifier.Normal;
-            return "IOP not recorded";
-        }
-        var byPerson = entries.GroupBy(Cat).ToDictionary(g => g.Key, g => g.Count());
-        var items = new List<(string, int)>
-        {
-            ("Lower", byPerson.GetValueOrDefault(GlaucomaClassifier.Low)),
-            ("Normal", byPerson.GetValueOrDefault(GlaucomaClassifier.Normal)),
-            ("Higher (High Risk)", byPerson.GetValueOrDefault(GlaucomaClassifier.HighRisk)),
-            ("IOP not recorded", byPerson.GetValueOrDefault("IOP not recorded")),
-        };
-        row = Table(ws, row, "Glaucoma per Person (worst eye)", items, entries.Count);
-
-        // Glaucoma high-risk by gender
-        var high = entries.Where(e => Cat(e) == GlaucomaClassifier.HighRisk).ToList();
-        row = Table(ws, row, "High Risk Glaucoma by Gender", Group(high, e => e.Gender), high.Count);
-        row = Table(ws, row, "High Risk Glaucoma by Age Group", AgeGroups(high), high.Count);
-        return row;
-    }
-
-    private static void Colour(IXLCell cell, string? status)
-    {
-        if (string.IsNullOrEmpty(status)) return;
-        var (bg, fg) = status switch
-        {
-            GlaucomaClassifier.Low => ("#fff4d6", "#8a5a00"),
-            GlaucomaClassifier.Normal => ("#dff5e7", "#006a38"),
-            _ => ("#fde2e2", "#b42318")
-        };
-        cell.Style.Fill.SetBackgroundColor(XLColor.FromHtml(bg));
-        cell.Style.Font.SetFontColor(XLColor.FromHtml(fg)).Font.SetBold();
-    }
 }

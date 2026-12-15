@@ -1,0 +1,161 @@
+@page
+@model GlaucomaModel
+@{
+    ViewData["Title"] = "Glaucoma Test";
+}
+
+<!-- Shown whenever records are waiting to be saved to the server -->
+<div id="glcPending" class="glc-pending" role="alert" hidden>
+    <div class="glc-pending-main">
+        <strong>⚠ <span id="glcPendingText"></span></strong>
+        <div id="glcPendingList" class="glc-pending-list"></div>
+    </div>
+    <button type="button" id="btnRetryPending" class="glc-pending-btn">Retry now</button>
+</div>
+
+<div class="page-intro">
+    <div>
+        <h2 class="page-title">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#006a38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span>Glaucoma Test</span>
+        </h2>
+    </div>
+    <div class="intro-actions">
+        <a href="/api/glaucoma/export/today" class="btn-toggle-summary btn-export" title="Download today's glaucoma tests as an Excel file">
+            <span>📥 Export Today's Report (Excel)</span>
+        </a>
+        <button type="button" id="btnToggleSummary" class="btn-toggle-summary" aria-expanded="false" aria-controls="statsStrip">
+            <span id="toggleSummaryText">Show Summary</span>
+            <span id="toggleSummaryArrow">▾</span>
+        </button>
+    </div>
+</div>
+
+<!-- Summary (hidden until "Show Summary") -->
+<div class="stats-strip" id="statsStrip" hidden>
+    <div class="stat-box glc-card" id="glaucomaCard" role="button" tabindex="0" title="Click to view today's list" style="grid-column: span 2;">
+        <div class="stat-icon">🩺</div>
+        <div class="stat-data glc-card-data">
+            <div class="glc-card-head">
+                <span class="glc-card-title">Today's Tests: <span id="statTotal">0</span></span>
+                <span class="glc-card-open">View list ›</span>
+            </div>
+            <div class="glc-chips">
+                <span class="glc-chip glc-chip-low" data-filter="Low"><span class="glc-chip-lbl">Lower</span><strong id="statLow">0</strong></span>
+                <span class="glc-chip glc-chip-normal" data-filter="Normal"><span class="glc-chip-lbl">Normal</span><strong id="statNormal">0</strong></span>
+                <span class="glc-chip glc-chip-high" data-filter="High"><span class="glc-chip-lbl">Higher</span><strong id="statHigh">0</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="glc-entry">
+    <div class="card-panel">
+        <div class="card-header-bar">
+            <div class="card-header-title"><span>Eye Pressure (IOP)</span></div>
+            <span style="font-size: 0.8rem; color: #52665a;">Low &lt; 10 &nbsp;|&nbsp; Normal 10–24 &nbsp;|&nbsp; High &gt; 24</span>
+        </div>
+        <div class="card-body-panel">
+            <div id="glcAlert" class="alert-banner" role="alert"></div>
+
+            <!-- Result of the last saved test (stays until the next one starts) -->
+            <div id="glcResult" class="glc-result" aria-live="polite">
+                <div id="glcResultTitle" class="glc-result-title"></div>
+                <div id="glcResultDetail" class="glc-result-detail"></div>
+            </div>
+
+            <form id="glaucomaForm" autocomplete="off" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="txtITSNo">
+                        <span>ITS Number <span class="req-star">*</span></span>
+                        <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">8 Digits</span>
+                    </label>
+                    <input type="text" id="txtITSNo" class="form-input" placeholder="e.g. 30312345"
+                           maxlength="8" inputmode="numeric" required />
+                    <div id="glcDupWarn" class="glc-warn">⚠ This ITS has already been tested today. Saving will add another record.</div>
+                </div>
+
+                <div class="glc-grid" style="margin-bottom: 16px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label"><span>Gender <span class="req-star">*</span></span></label>
+                        <div class="pill-radio-group" id="genderGroup">
+                            <div class="pill-radio-option">
+                                <input type="radio" id="genderMale" name="Gender" value="Male" />
+                                <label for="genderMale" class="pill-label"><span class="pill-icon">👨</span><span>Male</span></label>
+                            </div>
+                            <div class="pill-radio-option">
+                                <input type="radio" id="genderFemale" name="Gender" value="Female" />
+                                <label for="genderFemale" class="pill-label"><span class="pill-icon">👩</span><span>Female</span></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="txtAge">
+                            <span>Age <span class="req-star">*</span></span>
+                            <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">1 - 120</span>
+                        </label>
+                        <input type="number" id="txtAge" class="form-input" placeholder="e.g. 35" min="1" max="120" inputmode="numeric" />
+                    </div>
+                </div>
+
+                <div class="glc-grid">
+                    <div class="glc-eye-box">
+                        <label for="txtRightIop">Right Eye</label>
+                        <input type="number" id="txtRightIop" class="form-input glc-iop-input" placeholder="mmHg"
+                               min="0" max="100" step="0.1" inputmode="decimal" />
+                        <div class="glc-live"><span id="liveRight" class="glc-status glc-none">—</span></div>
+                    </div>
+                    <div class="glc-eye-box">
+                        <label for="txtLeftIop">Left Eye</label>
+                        <input type="number" id="txtLeftIop" class="form-input glc-iop-input" placeholder="mmHg"
+                               min="0" max="100" step="0.1" inputmode="decimal" />
+                        <div class="glc-live"><span id="liveLeft" class="glc-status glc-none">—</span></div>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top: 18px;">
+                    <button type="submit" id="btnSave" class="btn-submit">
+                        <span>Save Test</span>
+                    </button>
+                    <button type="button" id="btnReset" class="btn-reset" title="Clear form">Clear</button>
+                </div>
+                <div class="glc-hint-keys">Tip: ITS auto-jumps after 8 digits &bull; press M or F for gender &bull; Enter moves to the next box &bull; Enter on Left Eye saves</div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Today's list -->
+<div id="todayModal" class="rx-modal-overlay" aria-hidden="true">
+    <div class="rx-modal-dialog today-dialog">
+        <div class="rx-modal-toolbar">
+            <div class="rx-toolbar-title">
+                <span>📋 Today's Glaucoma Tests</span>
+                <span id="todayCount" class="today-count">0</span>
+            </div>
+            <button type="button" id="btnCloseToday" class="btn-rx-close" title="Close">✕</button>
+        </div>
+        <div class="today-filters">
+            <button type="button" class="today-filter active" data-filter="All">All</button>
+            <button type="button" class="today-filter" data-filter="Low">Lower</button>
+            <button type="button" class="today-filter" data-filter="Normal">Normal</button>
+            <button type="button" class="today-filter" data-filter="High">Higher</button>
+        </div>
+        <div class="today-body">
+            <table class="today-table">
+                <thead>
+                    <tr><th>#</th><th>ITS No</th><th>Age / Sex</th><th>Right Eye</th><th>Left Eye</th><th>Time</th></tr>
+                </thead>
+                <tbody id="todayRows"></tbody>
+            </table>
+            <div id="todayEmpty" class="today-empty" style="display:none;">No tests found.</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/glaucoma.js" asp-append-version="true"></script>
+}

@@ -110,6 +110,73 @@ body {
   margin-top: 2px;
 }
 
+.header-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+.nav-tab:hover { background: var(--primary-light); color: var(--primary); }
+.nav-tab.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary-border); }
+.nav-tab .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #c5d0c9; display: inline-block; }
+.nav-tab.active .pulse-dot { background: var(--success); animation: pulse 2s infinite; }
+
+/* ---- Glaucoma Test page (fast entry) ---- */
+.glc-pending {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  background: #b42318;
+  color: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 18px rgba(180, 35, 24, 0.35);
+}
+.glc-pending[hidden] { display: none; }
+.glc-pending-list { font-size: 0.85rem; font-weight: 600; opacity: 0.95; margin-top: 2px; word-break: break-word; }
+.glc-pending-btn { background: #fff; color: #b42318; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.glc-pending-btn:disabled { opacity: 0.6; cursor: default; }
+.pill-radio-option input:focus-visible + .pill-label { outline: 3px solid rgba(0, 106, 56, 0.45); outline-offset: 2px; }
+.glc-entry { max-width: 640px; margin: 0 auto 24px; }
+.glc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 520px) { .glc-grid { grid-template-columns: 1fr; } }
+.glc-eye-box { border: 2px solid var(--border); border-radius: var(--radius-md); padding: 14px; background: #fff; transition: var(--transition); }
+.glc-eye-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 106, 56, 0.12); }
+.glc-eye-box label { display: block; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+.glc-iop-input { font-size: 1.8rem; font-weight: 800; text-align: center; padding: 12px; }
+.glc-live { margin-top: 10px; min-height: 30px; text-align: center; }
+.glc-live .glc-status { font-size: 0.9rem; }
+.glc-result {
+  display: none;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  border: 2px solid transparent;
+}
+.glc-result.show { display: block; }
+.glc-result.res-low { background: #fff4d6; border-color: #f0c869; color: #8a5a00; }
+.glc-result.res-normal { background: #dff5e7; border-color: #8fd3a9; color: #006a38; }
+.glc-result.res-high { background: #fde2e2; border-color: #f29b9b; color: #b42318; }
+.glc-result-title { font-size: 1.15rem; font-weight: 800; }
+.glc-result-detail { font-size: 0.9rem; font-weight: 600; margin-top: 2px; }
+.glc-hint-keys { font-size: 0.78rem; color: var(--text-muted); margin-top: 10px; text-align: center; }
+.glc-warn { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: #fff4d6; color: #8a5a00; font-size: 0.85rem; font-weight: 700; }
+.glc-warn.show { display: block; }
+
 .header-badges {
   display: flex;
   align-items: center;

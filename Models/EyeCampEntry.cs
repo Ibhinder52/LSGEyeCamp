@@ -71,16 +71,6 @@ public class EyeCampEntry
     [MaxLength(50)]
     public string? LeftEyeVa { get; set; }
 
-    public decimal? LeftEyeIop { get; set; }
-
-    public decimal? RightEyeIop { get; set; }
-
-    [MaxLength(50)]
-    public string? LeftEyeGlaucomaStatus { get; set; }
-
-    [MaxLength(50)]
-    public string? RightEyeGlaucomaStatus { get; set; }
-
     [MaxLength(1000)]
     public string? Remarks { get; set; }
 
@@ -163,46 +153,8 @@ public class EyeCampCreateRequest
     [MaxLength(50)]
     public string? LeftEyeVa { get; set; }
 
-    [Range(0, 100, ErrorMessage = "Left eye IOP must be between 0 and 100 mmHg")]
-    public decimal? LeftEyeIop { get; set; }
-
-    [Range(0, 100, ErrorMessage = "Right eye IOP must be between 0 and 100 mmHg")]
-    public decimal? RightEyeIop { get; set; }
-
     [MaxLength(1000, ErrorMessage = "Remarks cannot exceed 1000 characters")]
     public string? Remarks { get; set; }
-}
-
-/// <summary>
-/// Glaucoma screening based on intraocular pressure (mmHg).
-/// Below 10 = Low, 10 to 24 = Normal, above 24 = High risk of glaucoma.
-/// </summary>
-public static class GlaucomaClassifier
-{
-    public const string Low = "Low";
-    public const string Normal = "Normal";
-    public const string HighRisk = "High Risk of Glaucoma";
-
-    public static string? GetStatus(decimal? iop)
-    {
-        if (iop is null) return null;
-        if (iop < 10m) return Low;
-        if (iop <= 24m) return Normal;
-        return HighRisk;
-    }
-}
-
-public class TodayScreeningRow
-{
-    public long Id { get; set; }
-    public string ITSNo { get; set; } = string.Empty;
-    public string Gender { get; set; } = string.Empty;
-    public int Age { get; set; }
-    public decimal? RightEyeIop { get; set; }
-    public decimal? LeftEyeIop { get; set; }
-    public string? RightEyeGlaucomaStatus { get; set; }
-    public string? LeftEyeGlaucomaStatus { get; set; }
-    public DateTime CreatedDate { get; set; }
 }
 
 public class ApiResponse<T>

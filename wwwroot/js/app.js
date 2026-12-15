@@ -56,12 +56,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const rxLeftAdd = document.getElementById('rxLeftAdd');
   const rxLeftVa = document.getElementById('rxLeftVa');
 
-  // Glaucoma (IOP) inputs
-  const txtRightEyeIop = document.getElementById('txtRightEyeIop');
-  const txtLeftEyeIop = document.getElementById('txtLeftEyeIop');
-  const statusRightEyeIop = document.getElementById('statusRightEyeIop');
-  const statusLeftEyeIop = document.getElementById('statusLeftEyeIop');
-
   let isSubmitting = false;
 
   // Summary strip: hidden by default, shown on click
@@ -76,115 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (show) loadTodayStats();
     });
   }
-
-  // Today's list modal (opened from the Glaucoma summary card)
-  const glaucomaCard = document.getElementById('glaucomaCard');
-  const todayModal = document.getElementById('todayModal');
-  const todayRows = document.getElementById('todayRows');
-  const todayEmpty = document.getElementById('todayEmpty');
-  const todayCount = document.getElementById('todayCount');
-  let todayData = [];
-  let todayFilter = 'All';
-
-  // Overall category per person: worst eye wins (High > Low > Normal > None)
-  function rowCategory(r) {
-    const s = [r.rightEyeGlaucomaStatus, r.leftEyeGlaucomaStatus];
-    if (s.some(x => x && x.startsWith('High'))) return 'High';
-    if (s.includes('Low')) return 'Low';
-    if (s.includes('Normal')) return 'Normal';
-    return 'None';
-  }
-
-  function iopCell(iop, status) {
-    if (iop === null || iop === undefined) return '<span class="glc-status glc-none">—</span>';
-    const css = status === 'Low' ? 'glc-low' : status === 'Normal' ? 'glc-normal' : 'glc-high';
-    return `<div class="today-iop"><span class="today-iop-val">${iop} mmHg</span><span class="glc-status ${css}">${escapeHtml(status || '')}</span></div>`;
-  }
-
-  function renderTodayRows() {
-    const rows = todayFilter === 'All' ? todayData : todayData.filter(r => rowCategory(r) === todayFilter);
-    todayCount.textContent = rows.length;
-    todayRows.innerHTML = rows.map((r, i) => {
-      const t = new Date(r.createdDate);
-      const time = t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return `<tr>
-        <td>${i + 1}</td>
-        <td><strong>${escapeHtml(r.itsNo)}</strong></td>
-        <td>${r.age} / ${escapeHtml(r.gender)}</td>
-        <td>${iopCell(r.rightEyeIop, r.rightEyeGlaucomaStatus)}</td>
-        <td>${iopCell(r.leftEyeIop, r.leftEyeGlaucomaStatus)}</td>
-        <td>${time}</td>
-      </tr>`;
-    }).join('');
-    todayEmpty.style.display = rows.length ? 'none' : 'block';
-    document.querySelectorAll('.today-filter').forEach(b =>
-      b.classList.toggle('active', b.dataset.filter === todayFilter));
-  }
-
-  async function openTodayModal(filter) {
-    todayFilter = filter || 'All';
-    todayRows.innerHTML = '';
-    todayEmpty.style.display = 'none';
-    todayModal.classList.add('show');
-    todayModal.setAttribute('aria-hidden', 'false');
-    try {
-      const res = await fetch('/api/eyecamp/today');
-      const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.message || 'Request failed');
-      todayData = json.data || [];
-      renderTodayRows();
-    } catch (err) {
-      todayEmpty.textContent = `Could not load today's list: ${err.message}`;
-      todayEmpty.style.display = 'block';
-    }
-  }
-
-  function closeTodayModal() {
-    todayModal.classList.remove('show');
-    todayModal.setAttribute('aria-hidden', 'true');
-  }
-
-  if (glaucomaCard && todayModal) {
-    glaucomaCard.addEventListener('click', (e) => {
-      const chip = e.target.closest('.glc-chip');
-      openTodayModal(chip ? chip.dataset.filter : 'All');
-    });
-    glaucomaCard.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openTodayModal('All');
-      }
-    });
-    document.getElementById('btnCloseToday').addEventListener('click', closeTodayModal);
-    todayModal.addEventListener('click', (e) => { if (e.target === todayModal) closeTodayModal(); });
-    document.querySelectorAll('.today-filter').forEach(b =>
-      b.addEventListener('click', () => { todayFilter = b.dataset.filter; renderTodayRows(); }));
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && todayModal.classList.contains('show')) closeTodayModal();
-    });
-  }
-
-  // Low: < 10, Normal: 10-24, High risk: > 24
-  function getGlaucomaStatus(raw) {
-    const text = (raw ?? '').toString().trim();
-    if (text === '') return null;
-    const v = Number(text);
-    if (!Number.isFinite(v) || v < 0 || v > 100) return { label: 'Invalid (0 - 100)', css: 'glc-high' };
-    if (v < 10) return { label: 'Low', css: 'glc-low' };
-    if (v <= 24) return { label: 'Normal', css: 'glc-normal' };
-    return { label: 'High Risk of Glaucoma', css: 'glc-high' };
-  }
-
-  function updateGlaucomaStatus(input, badge) {
-    if (!input || !badge) return;
-    const s = getGlaucomaStatus(input.value);
-    badge.className = 'glc-status ' + (s ? s.css : 'glc-none');
-    badge.textContent = s ? s.label : '—';
-  }
-
-  [[txtRightEyeIop, statusRightEyeIop], [txtLeftEyeIop, statusLeftEyeIop]].forEach(([input, badge]) => {
-    if (input) input.addEventListener('input', () => updateGlaucomaStatus(input, badge));
-  });
 
   // Open Prescription Modal & Pre-populate
   function openPrescriptionModal() {
@@ -349,11 +234,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (txtLeftEyeAdd) txtLeftEyeAdd.value = '';
     if (txtLeftEyeVa) txtLeftEyeVa.value = '';
 
-    if (txtRightEyeIop) txtRightEyeIop.value = '';
-    if (txtLeftEyeIop) txtLeftEyeIop.value = '';
-    updateGlaucomaStatus(txtRightEyeIop, statusRightEyeIop);
-    updateGlaucomaStatus(txtLeftEyeIop, statusLeftEyeIop);
-
     remarksGroup.classList.remove('show');
     remarksReqStar.style.display = 'none';
     txtRemarks.removeAttribute('required');
@@ -405,17 +285,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    for (const [input, label] of [[txtRightEyeIop, 'Right eye'], [txtLeftEyeIop, 'Left eye']]) {
-      if (input && input.value.trim() !== '') {
-        const v = Number(input.value.trim());
-        if (!Number.isFinite(v) || v < 0 || v > 100) {
-          showAlert(`${label} IOP must be a number between 0 and 100 mmHg.`, 'error');
-          input.focus();
-          return;
-        }
-      }
-    }
-
     // Set submitting state & disable button immediately to prevent double-click
     isSubmitting = true;
     setButtonLoading(true);
@@ -443,8 +312,6 @@ document.addEventListener('DOMContentLoaded', () => {
       LeftEyeAxis: txtLeftEyeAxis ? txtLeftEyeAxis.value.trim() || null : null,
       LeftEyeAdd: txtLeftEyeAdd ? txtLeftEyeAdd.value.trim() || null : null,
       LeftEyeVa: txtLeftEyeVa ? txtLeftEyeVa.value.trim() || null : null,
-      RightEyeIop: txtRightEyeIop && txtRightEyeIop.value.trim() !== '' ? Number(txtRightEyeIop.value.trim()) : null,
-      LeftEyeIop: txtLeftEyeIop && txtLeftEyeIop.value.trim() !== '' ? Number(txtLeftEyeIop.value.trim()) : null,
       Remarks: remarks || null
     };
 
@@ -564,12 +431,6 @@ document.addEventListener('DOMContentLoaded', () => {
           statTotal.textContent = json.data.totalToday;
           statFirstTime.textContent = json.data.firstTimeCount;
           statGlasses.textContent = json.data.glassesCount;
-          const statGlaucomaHigh = document.getElementById('statGlaucomaHigh');
-          const statGlaucomaLow = document.getElementById('statGlaucomaLow');
-          const statGlaucomaNormal = document.getElementById('statGlaucomaNormal');
-          if (statGlaucomaHigh) statGlaucomaHigh.textContent = json.data.glaucomaHighCount ?? 0;
-          if (statGlaucomaLow) statGlaucomaLow.textContent = json.data.glaucomaLowCount ?? 0;
-          if (statGlaucomaNormal) statGlaucomaNormal.textContent = json.data.glaucomaNormalCount ?? 0;
           if (statCataractsDetected) {
             statCataractsDetected.textContent = json.data.cataractsCount ?? 0;
           }

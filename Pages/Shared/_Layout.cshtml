@@ -20,12 +20,17 @@
                     <p>Manual Health Screening Entry</p>
                 </div>
             </div>
-            <div class="header-badges">
-                <span class="badge-tag">
-                    <span class="pulse-dot"></span>
-                    <span>Eye Camp Screening</span>
-                </span>
-            </div>
+            @{
+                var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+            }
+            <nav class="header-nav" aria-label="Forms">
+                <a asp-page="/Index" class="nav-tab @(currentPage == "/Index" ? "active" : "")">
+                    <span class="pulse-dot"></span><span>Eye Camp Screening</span>
+                </a>
+                <a asp-page="/Glaucoma" class="nav-tab @(currentPage == "/Glaucoma" ? "active" : "")">
+                    <span class="pulse-dot"></span><span>Glaucoma Test</span>
+                </a>
+            </nav>
         </div>
     </header>
 
@@ -42,7 +47,6 @@
         <span id="toastText">Screening record saved successfully!</span>
     </div>
 
-    <script src="~/js/app.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
