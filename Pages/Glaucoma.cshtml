@@ -74,11 +74,11 @@
                         <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">8 Digits</span>
                     </label>
                     <input type="text" id="txtITSNo" class="form-input" placeholder="e.g. 30312345"
-                           maxlength="8" inputmode="numeric" required />
+                           maxlength="8" inputmode="numeric" enterkeyhint="next" required />
                     <div id="glcDupWarn" class="glc-warn">⚠ This ITS has already been tested today. Saving will add another record.</div>
                 </div>
 
-                <div class="glc-grid" style="margin-bottom: 16px;">
+                <div class="glc-grid glc-demo" style="margin-bottom: 16px;">
                     <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label"><span>Gender <span class="req-star">*</span></span></label>
                         <div class="pill-radio-group" id="genderGroup">
@@ -97,21 +97,21 @@
                             <span>Age <span class="req-star">*</span></span>
                             <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">1 - 120</span>
                         </label>
-                        <input type="number" id="txtAge" class="form-input" placeholder="e.g. 35" min="1" max="120" inputmode="numeric" />
+                        <input type="number" id="txtAge" class="form-input" placeholder="e.g. 35" min="1" max="120" inputmode="numeric" enterkeyhint="next" />
                     </div>
                 </div>
 
-                <div class="glc-grid">
+                <div class="glc-grid glc-eyes">
                     <div class="glc-eye-box">
                         <label for="txtRightIop">Right Eye</label>
                         <input type="number" id="txtRightIop" class="form-input glc-iop-input" placeholder="mmHg"
-                               min="0" max="100" step="0.1" inputmode="decimal" />
+                               min="0" max="100" step="0.1" inputmode="decimal" enterkeyhint="next" />
                         <div class="glc-live"><span id="liveRight" class="glc-status glc-none">—</span></div>
                     </div>
                     <div class="glc-eye-box">
                         <label for="txtLeftIop">Left Eye</label>
                         <input type="number" id="txtLeftIop" class="form-input glc-iop-input" placeholder="mmHg"
-                               min="0" max="100" step="0.1" inputmode="decimal" />
+                               min="0" max="100" step="0.1" inputmode="decimal" enterkeyhint="done" />
                         <div class="glc-live"><span id="liveLeft" class="glc-status glc-none">—</span></div>
                     </div>
                 </div>
